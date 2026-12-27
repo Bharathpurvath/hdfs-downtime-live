@@ -30,7 +30,7 @@ CSS = """
   --accent: #0f6e63; --alert: #a8341f; --ok: #0f6e63; --bg: #f7f9fb;
 }
 html, body, [class*="css"] { font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-.block-container { padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1120px; }
+.block-container { padding-top: 4.4rem; padding-bottom: 3rem; max-width: 1120px; }
 h1, h2, h3 { color: var(--ink); letter-spacing: -0.01em; }
 p, li, div { color: var(--ink); }
 .hero { border-bottom: 1px solid var(--line); padding-bottom: 1.1rem; margin-bottom: 1.2rem; }
