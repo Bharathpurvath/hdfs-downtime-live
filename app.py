@@ -4,6 +4,7 @@ Streamlit Community Cloud entry point. All model code lives in core.py; this fil
 """
 from __future__ import annotations
 
+import html
 import json
 from pathlib import Path
 
@@ -55,6 +56,14 @@ p, li, div { color: var(--ink); }
 .small { font-size: 0.86rem; color: var(--muted); }
 .tag { display: inline-block; font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); border: 1px solid #cfe3df; background: #f0f7f5; border-radius: 999px; padding: 0.12rem 0.6rem; margin-right: 0.35rem; }
 figure { margin: 0; }
+.logbox { background: #f7f9fb; border: 1px solid var(--line); border-radius: 8px; padding: 0.8rem 0.95rem; max-height: 330px; overflow: auto; }
+.logbox pre { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: #26323d; }
+.conf { display: grid; grid-template-columns: 7.2rem 1fr 1fr; gap: 4px; font-size: 0.86rem; margin-top: 0.2rem; }
+.conf .h { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; align-self: end; padding-bottom: 2px; }
+.conf .lab { color: var(--muted); font-size: 0.78rem; align-self: center; }
+.conf .cell { border-radius: 6px; padding: 0.5rem 0.2rem; text-align: center; font-weight: 620; font-variant-numeric: tabular-nums; }
+.conf .ok { background: #e6f2ef; color: #0f6e63; }
+.conf .bad { background: #fbeae6; color: #a8341f; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -178,7 +187,10 @@ with left:
     st.markdown(f'<p class="small">The trace going in ({len(raw_lines)} lines'
                 + (f", first {len(used_lines)} used by this model" if variant == "early" else "")
                 + (f"; actually {truth}" if truth else "") + ")</p>", unsafe_allow_html=True)
-    st.code(text if text.strip() else "(no lines yet)", language="text")
+    st.markdown(
+        f'<div class="logbox"><pre>{html.escape(text) if text.strip() else "(no lines yet)"}</pre></div>',
+        unsafe_allow_html=True,
+    )
 
 with right:
     cls = "alert" if is_alert else "clear"
@@ -289,31 +301,16 @@ for col, v in zip(eval_cols, ("early", "full")):
             f"{m['tp']:,} of {m['failures']:,} failing blocks caught &middot; {m['fp']:,} false alarms "
             f"&middot; {m['alerts_per_1000_blocks']:.1f} alerts per 1,000 blocks"
         )
-        conf = pd.DataFrame(
-            [[m["tn"], m["fp"]], [m["fn"], m["tp"]]],
-            index=["actually normal", "actually failing"],
-            columns=["predicted normal", "predicted failure"],
+        st.markdown(
+            f"""
+<div class="conf">
+  <div></div><div class="h">predicted normal</div><div class="h">predicted failure</div>
+  <div class="lab">actually normal</div><div class="cell ok">{m['tn']:,}</div><div class="cell bad">{m['fp']:,}</div>
+  <div class="lab">actually failing</div><div class="cell bad">{m['fn']:,}</div><div class="cell ok">{m['tp']:,}</div>
+</div>
+""",
+            unsafe_allow_html=True,
         )
-        heat = (
-            alt.Chart(conf.reset_index().melt(id_vars="index", var_name="predicted", value_name="blocks"))
-            .mark_rect()
-            .encode(
-                x=alt.X("predicted:N", title=None),
-                y=alt.Y("index:N", title=None, sort=["actually normal", "actually failing"]),
-                color=alt.Color("blocks:Q", scale=alt.Scale(scheme="teals"), legend=None),
-                tooltip=["index", "predicted", "blocks"],
-            )
-        )
-        labels = (
-            alt.Chart(conf.reset_index().melt(id_vars="index", var_name="predicted", value_name="blocks"))
-            .mark_text(fontSize=13, fontWeight=600)
-            .encode(
-                x="predicted:N", y=alt.Y("index:N", sort=["actually normal", "actually failing"]),
-                text=alt.Text("blocks:Q", format=","),
-                color=alt.condition(alt.datum.blocks > m["n"] / 6, alt.value("white"), alt.value("#16202b")),
-            )
-        )
-        st.altair_chart((heat + labels).properties(height=150), width="stretch")
 
 st.markdown("##### Does that match what the project published?")
 cmp_rows = []
