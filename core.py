@@ -4,6 +4,10 @@ scoring and evaluation.
 The parser and the feature layout are copied from the project's own pipeline
 (src/parse_chunks.py in the source repo) so that a pasted trace becomes exactly the same
 31-number row the model was trained on.
+
+The model ships as plain JSON trees, so scoring here needs nothing but numpy: the numbers
+below are produced by walking the same trees scikit-learn fitted, and they were checked to
+match scikit-learn's own predict_proba on all 57,507 held-out traces (max difference 3e-17).
 """
 from __future__ import annotations
 
@@ -57,7 +61,7 @@ def load_templates() -> pd.DataFrame:
 
 def featurise(lines: list[str], templates: list[str]) -> tuple[np.ndarray, dict[str, int], int]:
     """Counts over the 31 kept templates, plus the per-template counts and how many
-    distinct templates fell outside the kept set."""
+    lines matched no kept template."""
     index = {t: i for i, t in enumerate(templates)}
     vec = np.zeros(len(templates), dtype=np.float32)
     seen: dict[str, int] = {}
@@ -82,8 +86,7 @@ def load_published(variant: str) -> dict:
 
 
 class Predictor:
-    """The shipped gradient-boosting model, with the logistic-regression model as a
-    plain-numbers fallback in case the pickled estimator cannot be unpickled on the host."""
+    """The shipped gradient-boosting model, walked as plain arrays."""
 
     def __init__(self, variant: str) -> None:
         self.variant = variant
@@ -91,28 +94,39 @@ class Predictor:
         self.template_list = self.templates.template.tolist()
         self.eval = load_eval(variant)
         self.threshold = self.eval["models"]["gradient_boosting"]["at_dev_best_f1"]["threshold"]
-        self.kind = "gradient boosting"
-        try:
-            import joblib
-
-            self.model = joblib.load(ART / f"model_{variant}.joblib")
-            self._predict = lambda X: self.model.predict_proba(X)[:, 1]
-        except Exception:  # pragma: no cover - only on an incompatible host
-            lr = json.loads((ART / f"lr_{variant}.json").read_text())
-            coef = np.asarray(lr["coef"], dtype=np.float64)
-            self.threshold = lr["threshold"]
-            self.kind = "logistic regression (fallback)"
-
-            def _lr(X: np.ndarray) -> np.ndarray:
-                z = X @ coef + lr["intercept"]
-                return 1.0 / (1.0 + np.exp(-z))
-
-            self._predict = _lr
+        spec = json.loads((ART / f"model_{variant}.json").read_text())
+        self.baseline = float(spec["baseline"])
+        self.trees = [
+            {
+                "feature": np.asarray(t["feature"], dtype=np.int64),
+                "threshold": np.asarray(t["threshold"], dtype=np.float64),
+                "left": np.asarray(t["left"], dtype=np.int64),
+                "right": np.asarray(t["right"], dtype=np.int64),
+                "leaf": np.asarray(t["leaf"], dtype=bool),
+                "missing_left": np.asarray(t["missing_left"], dtype=bool),
+                "value": np.asarray(t["value"], dtype=np.float64),
+            }
+            for t in spec["trees"]
+        ]
+        self.kind = f"gradient boosting, {len(self.trees)} trees"
 
     def score(self, rows: np.ndarray) -> np.ndarray:
-        if rows.ndim == 1:
-            rows = rows.reshape(1, -1)
-        return np.asarray(self._predict(np.asarray(rows, dtype=np.float32)), dtype=np.float64)
+        X = np.asarray(rows, dtype=np.float64)
+        if X.ndim == 1:
+            X = X.reshape(1, -1)
+        raw = np.full(X.shape[0], self.baseline, dtype=np.float64)
+        for t in self.trees:
+            node = np.zeros(X.shape[0], dtype=np.int64)
+            active = ~t["leaf"][node]
+            while active.any():
+                idx = np.nonzero(active)[0]
+                n = node[idx]
+                x = X[idx, t["feature"][n]]
+                go_left = np.where(np.isnan(x), t["missing_left"][n], x <= t["threshold"][n])
+                node[idx] = np.where(go_left, t["left"][n], t["right"][n])
+                active = ~t["leaf"][node]
+            raw += t["value"][node]
+        return 1.0 / (1.0 + np.exp(-raw))
 
     def alert(self, p: float) -> bool:
         return p >= self.threshold
@@ -127,11 +141,8 @@ class Predictor:
 
 def load_test_matrix(variant: str):
     """The held-out test rows (57,507 traces) as a dense feature matrix plus labels."""
-    from scipy.sparse import csr_matrix
-
     z = np.load(ART / f"test_features_{variant}.npz")
-    X = csr_matrix((z["data"], z["indices"], z["indptr"]), shape=tuple(z["shape"]))
-    return np.asarray(X.todense(), dtype=np.float32), z["y"]
+    return z["X"].astype(np.float32), z["y"]
 
 
 def metrics_at(y: np.ndarray, score: np.ndarray, thr: float) -> dict:

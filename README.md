@@ -19,14 +19,13 @@ internship itself is evidenced by the company's completion certificates, not by 
 - `app.py` - the page: trace picker, pasted-log box, per-template counts, verdict card, the
   probability curve as the trace arrives, a live run over the whole held-out test set, the model
   comparison table, the figures, and the caveats.
-- `core.py` - the parser, the featuriser and the scoring. The parser is the same normaliser the
+- `core.py` - the parser, the featuriser, the tree walk and the scoring. The parser is the same normaliser the
   training pipeline used, so a pasted trace becomes exactly the 31-number row the model was trained on.
 - `artifacts/`
-  - `model_early.joblib`, `model_full.joblib` - the fitted gradient-boosting models (200 iterations,
-    class-weighted, `random_state=0`), retrained from the public data for this page and reproducing the
-    pipeline's published test numbers exactly.
-  - `lr_early.json`, `lr_full.json` - the logistic-regression models as plain coefficients, used as a
-    fallback scorer if the pickled estimator cannot be unpickled on the host.
+  - `model_early.json`, `model_full.json` - the fitted gradient-boosting models (200 iterations,
+    class-weighted, `random_state=0`) exported as plain decision trees. `core.py` walks those trees with
+    numpy, so the page needs no scikit-learn and no pickle. The walk was checked against scikit-learn's
+    own `predict_proba` on all 57,507 test traces: max difference 3e-17, identical alerts.
   - `test_features_early.npz`, `test_features_full.npz` - the 57,507 held-out test traces as feature
     matrices, so the page can score the full test set live without shipping the 211 MB dataset.
   - `examples.json` - 400 real test traces with their raw log text (240 normal, 160 failing).
