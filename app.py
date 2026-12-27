@@ -146,8 +146,14 @@ with controls[1]:
 with controls[2]:
     if kind != "Paste my own":
         pool = ex[ex.label == (1 if kind.startswith("A trace that failed") else 0)].reset_index(drop=True)
-        idx = st.slider("Which one", 1, len(pool), 1, help=f"{len(pool)} examples of this kind")
-        chosen = pool.iloc[idx - 1]
+        options = list(range(min(40, len(pool))))
+        pick = st.selectbox(
+            "Which one",
+            options=options,
+            format_func=lambda i: f"trace {i + 1} · {int(pool.iloc[i].n_lines)} log lines",
+            help=f"{len(pool)} examples of this kind; the first 40 are listed",
+        )
+        chosen = pool.iloc[pick]
         text = chosen.text
         truth = "failed" if int(chosen.label) == 1 else "completed normally"
     else:
