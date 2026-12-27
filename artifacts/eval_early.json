@@ -1,0 +1,76 @@
+{
+  "variant": "early",
+  "n_test": 57507,
+  "models": {
+    "gradient_boosting": {
+      "at_dev_best_f1": {
+        "threshold": 0.9820979768549777,
+        "precision": 0.9844082211197732,
+        "recall": 0.8248218527315915,
+        "f1": 0.8975767366720517,
+        "tp": 1389,
+        "fp": 22,
+        "fn": 295,
+        "tn": 55801,
+        "alerts_per_1000_blocks": 24.536143426017702
+      },
+      "pr_auc": 0.9064740632536682
+    },
+    "logistic_regression": {
+      "at_dev_best_f1": {
+        "threshold": 0.9637559935785328,
+        "precision": 0.9802538787023978,
+        "recall": 0.8254156769596199,
+        "f1": 0.8961960025789814,
+        "tp": 1390,
+        "fp": 28,
+        "fn": 294,
+        "tn": 55795,
+        "alerts_per_1000_blocks": 24.65786773784061
+      },
+      "pr_auc": 0.9012947202975059
+    }
+  },
+  "published": {
+    "gradient_boosting": {
+      "threshold": 0.9820979768549777,
+      "precision": 0.9844082211197732,
+      "recall": 0.8248218527315915,
+      "f1": 0.8975767366720517,
+      "tp": 1389,
+      "fp": 22,
+      "fn": 295,
+      "tn": 55801,
+      "alerts_per_1000_blocks": 24.536143426017702,
+      "share_of_normal_flagged": 0.0003941027891729216
+    },
+    "logistic_regression": {
+      "threshold": 0.9637559935785328,
+      "precision": 0.9802538787023978,
+      "recall": 0.8254156769596199,
+      "f1": 0.8961960025789814,
+      "tp": 1390,
+      "fp": 28,
+      "fn": 294,
+      "tn": 55795,
+      "alerts_per_1000_blocks": 24.65786773784061,
+      "share_of_normal_flagged": 0.0005015853680382638
+    }
+  },
+  "suspicious_templates": [
+    "INFO dfs.DataNode$BlockReceiver | <IP>:Exception writing block <BLOCK> to mirror <IP>",
+    "INFO dfs.DataNode$BlockReceiver | Changing block file offset of block <BLOCK> from <NUM> to <NUM> meta file offset to <NUM>",
+    "INFO dfs.DataNode$BlockReceiver | Exception in receiveBlock for block <BLOCK> java.io.EOFException",
+    "INFO dfs.DataNode$BlockReceiver | Exception in receiveBlock for block <BLOCK> java.io.IOException: Connection reset by peer",
+    "INFO dfs.DataNode$BlockReceiver | Receiving empty packet for block <BLOCK>",
+    "INFO dfs.DataNode$DataXceiver | writeBlock <BLOCK> received exception java.io.EOFException",
+    "INFO dfs.DataNode$DataXceiver | writeBlock <BLOCK> received exception java.io.IOException: Connection reset by peer",
+    "INFO dfs.DataNode$DataXceiver | writeBlock <BLOCK> received exception java.io.IOException: Could not read from stream",
+    "INFO dfs.DataNode$PacketResponder | PacketResponder <BLOCK> <NUM> Exception java.io.InterruptedIOException: Interruped while waiting for IO on channel java.nio.channels.SocketChannel[connected local=<PATH> remote=<PATH> <NUM> millis timeout left.",
+    "INFO dfs.DataNode$PacketResponder | PacketResponder <BLOCK> <NUM> Exception java.net.SocketTimeoutException: <NUM> millis timeout while waiting for channel to be ready for read. ch : java.nio.channels.SocketChannel[connected local=<PATH> remote=<PATH>",
+    "INFO dfs.DataNode$PacketResponder | PacketResponder <NUM> for block <BLOCK> Interrupted.",
+    "INFO dfs.FSNamesystem | BLOCK* NameSystem.addStoredBlock: addStoredBlock request received for <BLOCK> on <IP> size <NUM> But it does not belong to any file.",
+    "WARN dfs.FSDataset | Unexpected error trying to delete block <BLOCK>. BlockInfo not found in volumeMap.",
+    "WARN dfs.PendingReplicationBlocks$PendingReplicationMonitor | PendingReplicationMonitor timed out block <BLOCK>"
+  ]
+}
